@@ -2,6 +2,8 @@
 
 import { SignupStatus, TripParticipant, TripWithSignup } from '@/models/models';
 import { Requesters } from '@/scripts/requests';
+import Popup from '@/components/Popup';
+import BOCButton from '@/components/BOCButton';
 import { AxiosError } from 'axios';
 import React, { useEffect, useState } from 'react';
 
@@ -40,6 +42,8 @@ const AttendanceForm: React.FC<AttendanceFormProps> = ({ trip, reqs }) => {
   const [participantStatuses, setParticipantStatuses] = useState<Record<string, AttendanceStatus>>({});
   const [emailInputs, setEmailInputs] = useState<string[]>(['']);
   const [showDropdown, setShowDropdown] = useState<boolean[]>([false]);
+  const [confirming, setConfirming] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const { backendGet, backendPost } = reqs;
 
   // ✅ Compute filtered options on the fly
@@ -97,10 +101,17 @@ const AttendanceForm: React.FC<AttendanceFormProps> = ({ trip, reqs }) => {
     setShowDropdown(newShowDropdown);
   };
 
+  //Submitting only asks for confirmation - attendance can't be undone and emails participants
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setConfirming(true);
+  };
 
-    const additionalEmails = emailInputs.filter(e => e);
+  const additionalEmails = emailInputs.filter(e => e);
+  const countOf = (status: AttendanceStatus) => Object.values(participantStatuses).filter(s => s === status).length;
+
+  const submitAttendance = () => {
+    setSubmitting(true); //Disables the button until the page reloads, so a double click can't submit twice
 
     const attendanceJson = {
       selectedParticipants: participantStatuses,
@@ -109,7 +120,7 @@ const AttendanceForm: React.FC<AttendanceFormProps> = ({ trip, reqs }) => {
 
     backendPost(`/trip/${trip.id}/lead/attendance`, attendanceJson)
       .then(() => window.location.reload())
-      .catch(handleNetError);
+      .catch((err) => { setSubmitting(false); handleNetError(err); });
   };
 
   useEffect(() => {
@@ -229,6 +240,22 @@ const AttendanceForm: React.FC<AttendanceFormProps> = ({ trip, reqs }) => {
           Submit
         </button>
       </div>
+
+      {confirming && (
+        <Popup onClose={() => !submitting && setConfirming(false)}>
+          <div className="flex flex-col gap-3 max-w-md">
+            <h1 className="text-boc_green font-funky text-center">Submit attendance?</h1>
+            <ul className="list-disc pl-5">
+              <li><b>{countOf(AttendanceStatus.Attended)}</b> attended</li>
+              <li><b>{countOf(AttendanceStatus.NoShow)}</b> no show</li>
+              <li><b>{countOf(AttendanceStatus.ExcusedAbsence)}</b> excused absence</li>
+              <li><b>{additionalEmails.length}</b> additional participant{additionalEmails.length === 1 ? "" : "s"}</li>
+            </ul>
+            <p>This can&apos;t be undone: participants are emailed, and no shows lose lottery priority.</p>
+            <BOCButton text={submitting ? "Submitting…" : "Submit attendance"} onClick={submitAttendance} disabled={submitting}/>
+          </div>
+        </Popup>
+      )}
     </form>
   );
 };
