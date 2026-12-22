@@ -10,6 +10,7 @@ import { ArrowDownTrayIcon, ClipboardDocumentCheckIcon, ClipboardDocumentIcon } 
 import HoverButton, { HoverButtonProps } from "@/components/HoverButton";
 import Popup from "@/components/Popup";
 import WaitlistAddButton from "./WaitlistAddButton";
+import AddByEmailButton from "./AddByEmailButton";
 
 function copyStringsToClipboard(strings: string[]) {
   const text = strings.join('\n');
@@ -67,25 +68,27 @@ const copyIcon = <ClipboardDocumentIcon className={`w-5 h-5 text-boc_darkgreen`}
 const copiedIcon = <ClipboardDocumentCheckIcon className={`w-5 h-5 text-boc_darkgreen`}/>
 function ParticipantDropdown({ header, signups, trip, reqs, setParticipantPopup, waitlistCount }:{ header: string, signups: TripParticipant[], trip: TripWithSignup, reqs?: Requesters, setParticipantPopup?: Dispatch<SetStateAction<boolean>>, waitlistCount?: number }) {
   const [currCopyIcon, setCurrCopyIcon] = useState<ReactNode>(copyIcon);
-  let sideActions: (HoverButtonProps | ReactNode)[] = [
-    {
-      header: "Copy Emails",
-      icon: copyIcon,
-      repIcon: {
-        replacementIcon: copiedIcon,
-        currIcon: currCopyIcon,
-        setCurrIcon: setCurrCopyIcon,
-      },
-      onClick: () => { copyStringsToClipboard(signups.map((tp) => tp.email)) }
+  const preTrip = setParticipantPopup && reqs; //Pre-Trip is the one caller passing these
+  let sideActions: (HoverButtonProps | ReactNode)[] = [];
+  //Pre-Trip copies participant emails from the row of copy buttons below instead, so this bar fits
+  if (!preTrip) sideActions.push({
+    header: "Copy Emails",
+    icon: copyIcon,
+    repIcon: {
+      replacementIcon: copiedIcon,
+      currIcon: currCopyIcon,
+      setCurrIcon: setCurrCopyIcon,
     },
-    {
-      header: "Download Table as CSV",
-      icon: <ArrowDownTrayIcon className={`w-5 h-5 text-boc_darkgreen`}/>,
-      onClick: () => { downloadSingupsCsv(signups) }
-    }
-  ];
-  if (setParticipantPopup && reqs) sideActions.push(
-    <WaitlistAddButton trip={trip} reqs={reqs} waitlistCount={waitlistCount ?? 0} onEmpty={() => setParticipantPopup(true)}/>
+    onClick: () => { copyStringsToClipboard(signups.map((tp) => tp.email)) }
+  });
+  sideActions.push({
+    header: "Download Table as CSV",
+    icon: <ArrowDownTrayIcon className={`w-5 h-5 text-boc_darkgreen`}/>,
+    onClick: () => { downloadSingupsCsv(signups) }
+  });
+  if (preTrip) sideActions.push(
+    <WaitlistAddButton trip={trip} reqs={reqs} waitlistCount={waitlistCount ?? 0} onEmpty={() => setParticipantPopup(true)}/>,
+    <AddByEmailButton trip={trip} reqs={reqs} selectedEmails={signups.map((tp) => tp.email)}/>
   )
   return <Dropdown
     header={header}
@@ -95,12 +98,24 @@ function ParticipantDropdown({ header, signups, trip, reqs, setParticipantPopup,
 }
 
 function NonSelectedEmailButtons({ signups }:{ signups: TripParticipant[] }) {
+  const participantEmails = signups.filter((su) => su.status == SignupStatus.Selected).map((su) => su.email);
   const waitlistedEmails = signups.filter((su) => su.status == SignupStatus.Waitlisted).map((su) => su.email);
   const notSelectedEmails = signups.filter((su) => su.status == SignupStatus.NotSelected).map((su) => su.email);
+  const [currParticipantCopyIcon, setCurrParticipantCopyIcon] = useState<ReactNode>(copyIcon);
   const [currWaitlistCopyIcon, setCurrWaitlistCopyIcon] = useState<ReactNode>(copyIcon);
   const [currNotSelectedCopyIcon, setCurrNotSelectedCopyIcon] = useState<ReactNode>(copyIcon);
   return (
     <div className="w-full flex flex-wrap justify-start">
+      <HoverButton 
+        header="Copy Participant Emails" 
+        icon={copyIcon}
+        repIcon={{
+          replacementIcon: copiedIcon,
+          currIcon: currParticipantCopyIcon,
+          setCurrIcon: setCurrParticipantCopyIcon,
+        }}
+        onClick={() => copyStringsToClipboard(participantEmails)}
+      />
       <HoverButton 
         header="Copy Waitlist Emails" 
         icon={copyIcon}
