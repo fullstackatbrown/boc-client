@@ -26,22 +26,14 @@ export default function Trips() {
   const [pastTrips, setPastTrips] = useState<Trip[]>([]);
 
   useEffect(() => {
-    const curr: Trip[] = [];
-    const past: Trip[] = [];
-
-    filteredTrips.forEach((trip) => {
-      if (trip.status === TripStatus.Open) {
-        curr.push(trip);
-      } else {
-        past.push(trip);
-      }
-    });
-
     //plannedDate is yyyy-mm-dd, so string comparison is already chronological - no Date
     //parsing, and so none of the timezone shifting formatDateString exists to avoid.
     const byDate = (a: Trip, b: Trip) => a.plannedDate.localeCompare(b.plannedDate);
-    setCurrTrips(curr.sort(byDate)); //Soonest first - the next trip you can sign up for
-    setPastTrips(past.sort((a, b) => byDate(b, a))); //Most recent first
+    const isPast = (trip: Trip) => trip.status === TripStatus.PostTrip || trip.status === TripStatus.Complete;
+    const closed = (trip: Trip) => Number(trip.status !== TripStatus.Open);
+    //Open trips above those whose signups have closed, soonest first within each
+    setCurrTrips(filteredTrips.filter((trip) => !isPast(trip)).sort((a, b) => closed(a) - closed(b) || byDate(a, b)));
+    setPastTrips(filteredTrips.filter(isPast).sort(byDate));
   }, [filteredTrips]);
 
   useEffect(() => {
@@ -177,7 +169,7 @@ export default function Trips() {
         </div>
         <TripDisp trips={currTrips} />
         <Dropdown
-          header="Past/Closed Trips"
+          header="Past Trips"
           content={<TripDisp trips={pastTrips} />}
         />
       </section>
