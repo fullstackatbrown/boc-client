@@ -8,7 +8,7 @@ import { useRequesters } from "@/scripts/requests";
 import { Role } from "@/models/models";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import photoPlaceholder from "@/assets/images/profile/bear.png";
+import LeaderCard from "./LeaderCard";
 import { signInAsLeader, handleEditError } from "./leaderAuth";
 import { CoreSlot, loadCoreSlots, partitionTeam } from "./coreLeadership";
 
@@ -17,7 +17,8 @@ type ResourceData = {
   name: string;
   image: string;
   index: number;
-  display: boolean;
+  retired?: boolean;
+  display?: boolean; //Legacy - see isRetired
   email?: string;
   //Legacy, pre-migration only: position now lives on the core slot, and core membership
   //is being a slot's `leader` rather than carrying category === "core".
@@ -42,30 +43,6 @@ export default function Team() {
   const reqs = useRequesters();
   const { backendGet } = reqs;
   const router = useRouter();
-
-  // 1. Simplify the Card (Remove the router.push)
-  function Card({ resource, position }: { resource: ResourceData, position?: string }) {
-    const imagePath = resource.image || photoPlaceholder.src;
-
-    // mx-auto is phone-only: the one-per-row link is full width, so a card narrower
-    // than it (max-w-sm, binding above ~432px) would sit flush left. Reset at sm so
-    // the tablet and desktop rows keep their existing alignment.
-    return (
-      <div className="flex flex-col items-center w-full max-w-sm mx-auto sm:mx-0 cursor-pointer group outline-none">
-        <div className="w-full aspect-square overflow-hidden rounded-2xl shadow-lg mb-4 transition-transform duration-200 group-hover:scale-[1.02]">
-          <img className="w-full h-full object-cover" src={imagePath} alt={resource.name} />
-        </div>
-        {/* desktop:leading-tight is required: a responsive text-* utility also sets
-            line-height, and its media query would otherwise beat the base leading-tight. */}
-        <h2 className="font-funky text-gray-800 text-base sm:text-xl desktop:text-2xl font-semibold text-center leading-tight desktop:leading-tight">
-          {resource.name}
-        </h2>
-        {position && (
-          <p className="text-gray-600 text-sm sm:text-base desktop:text-lg text-center mt-1">{position}</p>
-        )}
-      </div>
-    );
-  }
 
   useEffect(() => {
     const fetchData = async () => {
@@ -129,7 +106,7 @@ export default function Team() {
         //No category or position: a new leader holds no core slot, and `index` orders only
         //the trip leader grid they land in.
         index: Math.max(0, ...info.map((m) => m.index)) + 1,
-        display: true,
+        retired: false,
       });
       router.push(`/about/our-team/${id}`);
     } catch (err) {
@@ -153,7 +130,7 @@ export default function Team() {
         <div className="flex flex-wrap justify-center gap-10 w-full">
           {coreLeadership.map(({ member, position }) => (
             <Link href={`/about/our-team/${member.id}`} key={member.id} className="w-full sm:w-[calc(50%-1.25rem)] desktop:w-auto transition-transform hover:scale-105">
-              <Card resource={member} position={position} />
+              <LeaderCard name={member.name} image={member.image} position={position} />
             </Link>
           ))}
         </div>
@@ -165,7 +142,7 @@ export default function Team() {
         <div className="grid grid-cols-2 md:grid-cols-3 desktop:grid-cols-4 gap-x-4 sm:gap-x-8 gap-y-8 sm:gap-y-12 w-full max-w-7xl px-0 sm:px-4">
           {tripLeaders.map((member) => (
             <Link href={`/about/our-team/${member.id}`} key={member.id} className="transition-transform hover:scale-105">
-              <Card resource={member} />
+              <LeaderCard name={member.name} image={member.image} />
             </Link>
           ))}
         </div>
@@ -183,7 +160,7 @@ export default function Team() {
       <hr className="bg-boc_medbrown border-0 h-[2px] my-5" />
       <h2 className="text-xl sm:text-2xl font-bold text-center">Can't find who you're looking for?</h2>
 	<p className="text-center">Check out our <a href="https://docs.google.com/presentation/d/126AAnBdr9MDmfMszCapoj9YNie0rActtkxj0L3VLH9w/edit#slide=id.ge9c455096b_0_1941" 
-	className="underline text-blue-600">complete BOC roster</a> here!</p>
+	className="underline text-blue-600">complete BOC roster</a> here, or meet our <Link href="/about/our-team/retired" className="underline text-blue-600">retired leaders</Link>!</p>
       </div>
       </section>
 

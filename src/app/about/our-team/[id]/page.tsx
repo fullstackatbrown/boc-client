@@ -10,7 +10,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatDateString } from "@/utils/utils";
 import { signInAsLeader, handleEditError } from "../leaderAuth";
-import { loadCoreSlots, positionFor } from "../coreLeadership";
+import { isRetired, loadCoreSlots, positionFor } from "../coreLeadership";
 
 // Assets imported from your original structure
 import tripsBadge from "@/assets/images/profile/badge.png";
@@ -194,6 +194,11 @@ export default function LeaderProfile({ params }: { params: Promise<{ id: string
   );
   if (!leader) return <div className="p-10 text-center font-funky text-boc_darkbrown text-2xl">Loading...</div>;
 
+  //A retired leader's profile is reached from Retired Leaders, so that's where it leads back to
+  const back = isRetired({ id, ...leader })
+    ? { href: "/about/our-team/retired", label: "Back to Retired Leaders" }
+    : { href: "/about/our-team", label: "Back to Our Team" };
+
   return (
     /* Main container with pb-16 for a balanced bottom gap */
     <main className="px-6 sm:px-10 desktop:px-20 pt-8 pb-24">
@@ -201,10 +206,10 @@ export default function LeaderProfile({ params }: { params: Promise<{ id: string
       {/* Large Navigation Arrow */}
       <div className="mb-8">
         <Link 
-          href="/about/our-team" 
+          href={back.href} 
           className="flex items-center gap-3 text-boc_darkbrown hover:opacity-70 transition-all transform hover:-translate-x-1 font-bold text-xl"
         >
-          <span className="text-3xl">←</span> Back to Our Team
+          <span className="text-3xl">←</span> {back.label}
         </Link>
       </div>
 

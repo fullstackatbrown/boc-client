@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { CoreSlot, TeamMember, partitionTeam, positionFor } from "../coreLeadership";
+import { CoreSlot, TeamMember, isRetired, partitionTeam, positionFor } from "../coreLeadership";
 
 //Leadership positions live in their own `core` collection: each slot names the team doc
 //that holds it, so reassigning a position never touches either person's record.
 
 const member = (id: string, index: number, extra: Partial<TeamMember> = {}): TeamMember =>
-  ({ id, index, ...extra });
+  ({ id, name: id, index, ...extra });
 
 const NEW_TEAM: TeamMember[] = [
   member("ella-creane", 0),
@@ -38,8 +38,9 @@ describe("partitionTeam, new shape", () => {
     ]);
   });
 
-  it("treats everyone no slot points at as a trip leader, ordered by index", () => {
-    expect(general.map((m) => m.id)).toEqual(["adnan-aldabbagh", "alice-xie"]);
+  it("treats everyone no slot points at as a trip leader, alphabetically rather than by index", () => {
+    const team = [member("zoe-park", 1), ...NEW_TEAM]; //Lowest index, last alphabetically
+    expect(partitionTeam(team, SLOTS).general.map((m) => m.id)).toEqual(["adnan-aldabbagh", "alice-xie", "zoe-park"]);
   });
 
   it("reassigning a slot moves the card between sections without touching team docs", () => {
@@ -57,16 +58,36 @@ describe("partitionTeam, new shape", () => {
     expect(partitionTeam(NEW_TEAM, dangling).core).toHaveLength(4);
   });
 
-  it("keeps a hidden core member hidden instead of demoting them into the grid", () => {
-    const team = NEW_TEAM.map((m) => m.id === "alex-tully" ? { ...m, display: false } : m);
+  it("keeps a retired core member off the page instead of demoting them into the grid", () => {
+    const team = NEW_TEAM.map((m) => m.id === "alex-tully" ? { ...m, retired: true } : m);
     const { core: c, general: g } = partitionTeam(team, SLOTS);
     expect(c.map((e) => e.member.id)).not.toContain("alex-tully");
     expect(g.map((m) => m.id)).not.toContain("alex-tully");
   });
 
-  it("hides a trip leader with display false", () => {
+  it("leaves a retired trip leader out of the grid", () => {
+    const team = NEW_TEAM.map((m) => m.id === "alice-xie" ? { ...m, retired: true } : m);
+    expect(partitionTeam(team, SLOTS).general.map((m) => m.id)).not.toContain("alice-xie");
+  });
+
+  it("still treats a not-yet-migrated display: false doc as retired", () => {
     const team = NEW_TEAM.map((m) => m.id === "alice-xie" ? { ...m, display: false } : m);
     expect(partitionTeam(team, SLOTS).general.map((m) => m.id)).not.toContain("alice-xie");
+  });
+});
+
+
+describe("isRetired", () => {
+  it("follows the retired flag, which wins over the legacy display flag either way", () => {
+    expect(isRetired(member("a", 0, { retired: true }))).toBe(true);
+    expect(isRetired(member("a", 0, { retired: false, display: false }))).toBe(false);
+    expect(isRetired(member("a", 0, { retired: true, display: true }))).toBe(true);
+  });
+
+  it("falls back to display: false, and treats a doc with neither flag as active", () => {
+    expect(isRetired(member("a", 0, { display: false }))).toBe(true);
+    expect(isRetired(member("a", 0, { display: true }))).toBe(false);
+    expect(isRetired(member("a", 0))).toBe(false);
   });
 });
 

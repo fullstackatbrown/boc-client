@@ -15,8 +15,16 @@ export interface CoreSlot {
 //Only the fields these helpers need; the pages carry richer types of their own.
 export interface TeamMember {
   id: string;
+  name: string;
   index: number;
-  display?: boolean;
+  retired?: boolean;
+  display?: boolean; //Legacy: false meant hidden, which in practice meant retired
+}
+
+//Retired leaders leave Our Team for the Retired Leaders page. Docs not yet moved to the
+//`retired` flag still carry `display: false`, which meant the same thing - so either counts.
+export function isRetired(m: TeamMember) {
+  return m.retired ?? m.display === false;
 }
 
 //The `core` collection is the source of truth for who holds which position, so a position
@@ -31,24 +39,24 @@ export async function loadCoreSlots(): Promise<CoreSlot[]> {
  *
  * Core membership, labels and ordering all come from the slots, so reassigning a position
  * moves a card between the two sections without editing either person's team doc. Anyone
- * no slot points at is a trip leader.
+ * no slot points at is a trip leader, listed alphabetically.
  */
 export function partitionTeam<T extends TeamMember>(team: T[], slots: CoreSlot[]) {
-  const shown = (m: T) => m.display !== false;
+  const shown = (m: T) => !isRetired(m);
 
   const core = [...slots]
     .sort((a, b) => a.order - b.order)
     .map((slot) => ({ member: team.find((m) => m.id === slot.leader), position: slot.position }))
-    //A slot pointing at a missing or hidden doc simply drops out of the row
+    //A slot pointing at a missing or retired doc simply drops out of the row
     .filter((e): e is { member: T, position: string } => !!e.member && shown(e.member));
 
-  //Excluded by slot reference rather than by the filtered core list above: a core member
-  //hidden with display:false must stay hidden, not fall through into the trip leader grid.
+  //Excluded by slot reference rather than by the filtered core list above: a retired core
+  //member must stay off this page, not fall through into the trip leader grid.
   const slotLeaderIds = new Set(slots.map((s) => s.leader));
   const general = team
     .filter((m) => !slotLeaderIds.has(m.id))
     .filter(shown)
-    .sort((a, b) => a.index - b.index);
+    .sort((a, b) => a.name.localeCompare(b.name));
 
   return { core, general };
 }
