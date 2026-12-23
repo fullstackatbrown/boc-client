@@ -143,7 +143,7 @@ page.tsx               fetches GET /trip/:id (auth-aware), handles 401/404, rend
 
 ## Firebase / Firestore Content Model
 Firestore holds editable club *content* so it can be changed without a deploy. Reads are client-side in `useEffect`, always wrapped in try/catch that logs and leaves a loading placeholder on failure. Documents in use:
-- `team` (collection) — leader profiles: `{ name, image, index, display, position, category, email }`. `category` is `"core"` or `"general"`; `display: false` hides an entry; `index` controls sort order. Also read individually as `team/treasurer1` and `team/treasurer2` by the financial-aid page.
+- `team` (collection) — leader profiles: `{ name, image, index, retired, email, bio }`. `retired: true` moves a leader from Our Team to `/about/our-team/retired` - set it in the Firebase console (leaders can only edit their own doc). It replaced `display` on 2026-12-23; `display: false` still counts as retired (`isRetired` in coreLeadership.ts). Both grids sort alphabetically by name; Core Leadership comes from the `core` collection's slots, in slot order. Also read individually as `team/treasurer1` and `team/treasurer2` by the financial-aid page.
 - `assets/team-picture` — `{ link }` for the group photo
 - `gear-room/contact` — `{ managers, email }`
 - `gear-room/hours` — `{ schedule: Day[] }` where `Day` is `{ day, hours[], info? }`
