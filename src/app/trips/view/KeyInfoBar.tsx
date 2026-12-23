@@ -140,6 +140,26 @@ function NonSelectedEmailButtons({ signups }:{ signups: TripParticipant[] }) {
   )
 }
 
+//The link to the waiver page leaders send the club administrator, from Pre-Trip on. The
+//whole bar is one button: clicking anywhere copies the link.
+function WaiverLinkBar({ trip }:{ trip: TripWithSignup }) {
+  const [copied, setCopied] = useState<boolean>(false);
+  if (!trip.waiverKey) return null; //The server has no WAIVER_LINK_SECRET set
+  const url = `${window.location.origin}/trips/waivers?id=${trip.id}&key=${trip.waiverKey}`;
+  return (
+    <button
+      type="button"
+      title="Click to copy"
+      className="w-full p-4 rounded-lg bg-boc_lightbrown hover:bg-boc_earthyorange transition text-left flex items-center gap-2 cursor-pointer"
+      onClick={() => { copyStringsToClipboard([url]); setCopied(true); }}
+    >
+      <span className="font-bold shrink-0">Waiver Page Link:</span>
+      <span className="min-w-0 break-all text-boc_darkbrown">{url}</span>
+      <span className="shrink-0">{copied ? copiedIcon : copyIcon}</span>
+    </button>
+  )
+}
+
 export default function KeyInfoBar({ trip, reqs }:{ trip: TripWithSignup, reqs: Requesters }) {
   const { backendGet } = reqs;
   const [signups, setSignups] = useState<TripParticipant[]|null>(null);
@@ -187,6 +207,7 @@ export default function KeyInfoBar({ trip, reqs }:{ trip: TripWithSignup, reqs: 
             waitlistCount={signups.filter((tp) => tp.status == SignupStatus.Waitlisted).length}/>
           { bar }
           <NonSelectedEmailButtons signups={signups} />
+          <WaiverLinkBar trip={trip} />
         </div>
       }
       break;
@@ -199,6 +220,7 @@ export default function KeyInfoBar({ trip, reqs }:{ trip: TripWithSignup, reqs: 
         content = <div className="flex flex-col gap-1">
           <ParticipantDropdown header="Participant List" signups={selectedSignups} trip={trip}/>
           { bar }
+          <WaiverLinkBar trip={trip} />
         </div>
       }
       break;
@@ -216,6 +238,7 @@ export default function KeyInfoBar({ trip, reqs }:{ trip: TripWithSignup, reqs: 
         content = <div className="flex flex-col gap-1">
           <ParticipantDropdown header="Participant List" signups={attendedSignups} trip={trip}/>
           { bar }
+          <WaiverLinkBar trip={trip} />
         </div>
       }
       break;

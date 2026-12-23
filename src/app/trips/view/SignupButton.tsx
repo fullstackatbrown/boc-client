@@ -9,6 +9,7 @@ import Popup from "@/components/Popup";
 import { signIn } from "next-auth/react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { CLASS_COST, classCombination, formatCost, tripCost } from "@/utils/utils";
+import WaiverForm from "./WaiverForm";
 
 function Message({ text, bgColor, textColor}: { text: string, bgColor: string, textColor: string }) {
   return (
@@ -124,25 +125,11 @@ function SignupButtonContent({ trip, reqs }:{ trip: TripWithSignup, reqs: Reques
   const SignupsClosed = <Informational text="Signups have closed"/>
   const SignedUp = <Informational text="You are signed up! We'll let you know once the lottery has run if you were selected." />
   const NotSelected = <BadNews text="Unfortunately, you were not selected for this trip. Your odds of getting on a future trip are now increased!"/>
-  const Selected = (
-    <div className="flex flex-col desktop:flex-row gap-2">
-      {/*Stacked, the message reads first and the buttons go full-width beneath it*/}
-      <div className="flex flex-col gap-1 w-full order-last desktop:order-none desktop:w-1/4 desktop:shrink-0">
-        <BOCButton text="Confirm" onClick={() => simpleUpdate(`/trip/${trip.id}/participate/confirm`)}></BOCButton>
-        <BOCButton text="Cancel" onClick={() => setShowPopup(true)} negative></BOCButton>
-      </div>
-      <GoodNews text="Congrats, you were selected! Now, confirm your spot so we know you're still interested." />
-    </div>
-  )
-  const Waitlisted = (
-    <div className="flex flex-col desktop:flex-row gap-2">
-      <div className="flex flex-col gap-1 w-full order-last desktop:order-none desktop:w-1/4 desktop:shrink-0">
-        <BOCButton text="Confirm" onClick={() => simpleUpdate(`/trip/${trip.id}/participate/confirm`)}></BOCButton>
-        <BOCButton text="Cancel" onClick={() => setShowPopup(true)} negative></BOCButton>
-      </div>
-      <Informational text="You are currently on the waitlist. Confirm your interest now to jump to the top of the waitlist!"/>
-    </div>
-  )
+  //Confirming is signing the trip waiver - see WaiverForm
+  const Selected = <WaiverForm trip={trip} reqs={reqs} onCancel={() => setShowPopup(true)}
+    message={<GoodNews text="Congrats, you were selected! Now, confirm your spot so we know you're still interested." />}/>
+  const Waitlisted = <WaiverForm trip={trip} reqs={reqs} onCancel={() => setShowPopup(true)}
+    message={<Informational text="You are currently on the waitlist. Confirm your interest now to jump to the top of the waitlist!"/>}/>
   const WaitlistedConfrimed = <Informational text="Thanks for confirming your interest! We'll email you if you're selected off the waitlist." />
   const ConfirmedFree = <GoodNews text="Thanks for confirming your spot!"/>
   const Confirmed = (
@@ -187,9 +174,9 @@ function SignupButtonContent({ trip, reqs }:{ trip: TripWithSignup, reqs: Reques
       { showPayPopup && payPopup }
       { showPopup && (<Popup onClose={() => setShowPopup(false)}>
         <div className="flex flex-col justify-center gap-2">
-          <h1 className="text-boc_green font-funky text-center">Are you sure?</h1>
-          <p>This action is not reversible.</p>
-          <BOCButton text="Cancel" onClick={() => simpleUpdate(`/trip/${trip.id}/participate/cancel`)} negative></BOCButton>
+          <h1 className="text-boc_green font-funky text-center">Cancel your spot?</h1>
+          <p>Cancelling your spot is irreversible.</p>
+          <BOCButton text="Cancel my spot" onClick={() => simpleUpdate(`/trip/${trip.id}/participate/cancel`)} negative></BOCButton>
         </div>
       </Popup>)}
     </>

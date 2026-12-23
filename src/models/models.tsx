@@ -39,6 +39,7 @@ export interface TripSignUp {
   needPaperwork: boolean | null;
   confirmed: boolean;
   paid: boolean
+  waiver: Waiver | null; //Signing it is how a participant confirms
   createdAt: string;
   updatedAt: string;
 }
@@ -47,6 +48,21 @@ export interface TripWithSignup extends Trip {
   userData: TripSignUp | null,
   participants: TripSignUp[] | null,
   leaders: SimpleUser[],
+  waiverKey?: string | null, //Leaders only, from Pre-Trip on: the key in the waiver page's link
+}
+
+export interface Waiver {
+  signature: string, //The participant's typed full name
+  signedAt: string, //ISO timestamp
+}
+
+//GET /trip/:id/waivers - the page leaders send the club administrator
+export interface TripWaivers {
+  tripName: string,
+  plannedDate: string,
+  plannedEndDate: string | null,
+  status: TripStatus,
+  participants: (SimpleUser & { waiver: Waiver | null })[],
 }
 
 export interface SimpleUser {
@@ -59,4 +75,5 @@ export interface TripParticipant extends SimpleUser {
   status: SignupStatus,
   confirmed: boolean,
   paid: boolean,
+  waiver: Waiver | null,
 }

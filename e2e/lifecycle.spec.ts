@@ -37,6 +37,19 @@ const TRIP_NAME = `E2E Lifecycle ${Date.now()}`;
  * Retries on ERR_ABORTED: a reload triggered by a previous action can still be in
  * flight and will cancel this navigation.
  */
+/**
+ * Confirms by signing the trip waiver: Confirm opens it, and "Confirm and Submit" stays
+ * disabled until there's a typed name and the agreement box is ticked.
+ */
+async function signWaiver(page: Page, name: string) {
+  await page.getByRole("button", { name: "Confirm", exact: true }).click();
+  const submit = page.getByRole("button", { name: "Confirm and Submit" });
+  await page.getByLabel("Full name (your signature)").fill(name);
+  await expect(submit).toBeDisabled();
+  await page.getByRole("checkbox").check();
+  await clickAndSettle(page, submit);
+}
+
 async function openTripPage(page: Page, tripId: number) {
   for (let attempt = 0; ; attempt++) {
     try {
@@ -137,7 +150,7 @@ test("a trip runs from creation through attendance", async ({ page, request }) =
     await openTripPage(page, tripId);
 
     await expect(page.getByText(/Congrats, you were selected!/)).toBeVisible();
-    await page.getByRole("button", { name: "Confirm" }).click();
+    await signWaiver(page, "Payer Signature");
     await expect(page.getByText(/Remember to pay when you can!/)).toBeVisible();
 
     // Paying happens on Brown's site and is recorded from the store's emailed receipt
@@ -157,6 +170,7 @@ test("a trip runs from creation through attendance", async ({ page, request }) =
     const me = await backendGet(request, payer, "/user/profile");
     const signup = me.TripSignUps.find((s: any) => s.tripId === tripId);
     expect(signup.confirmed).toBe(true);
+    expect(signup.waiver.signature).toBe("Payer Signature");
     expect(signup.paid).toBe(false); //Only a receipt can flip this
   });
 
@@ -166,7 +180,7 @@ test("a trip runs from creation through attendance", async ({ page, request }) =
     await openTripPage(page, tripId);
 
     await expect(page.getByText(/You are currently on the waitlist/)).toBeVisible();
-    await page.getByRole("button", { name: "Confirm" }).click();
+    await signWaiver(page, "Eager Waitlister");
     await expect(page.getByText(/Thanks for confirming your interest!/)).toBeVisible();
   });
 
@@ -254,7 +268,9 @@ test("a trip runs from creation through attendance", async ({ page, request }) =
     // Somebody who never signed up but turned up anyway.
     await page.getByPlaceholder("Enter Participant Email").first().fill(WALK_ON);
 
-    await page.getByRole("button", { name: "Submit" }).click();
+    //Submit only asks for confirmation; the popup's button sends it
+    await page.getByRole("button", { name: "Submit", exact: true }).click();
+    await clickAndSettle(page, page.getByRole("button", { name: "Submit attendance" }));
     await expect(page.getByText("Trip Complete!")).toBeVisible();
 
     const ps = await participantsOf(request, tripId);

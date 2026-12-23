@@ -4,6 +4,7 @@ import { TripWithSignup, SimpleUser, TripRole } from "@/models/models";
 import imgPlaceholder from "@/assets/images/trips/img-placeholder.png"
 import Logo from "@/assets/images/header/logo.svg"
 import SignupButton from "./SignupButton";
+import { WAIVER_SLOT_ID } from "./WaiverForm";
 import { Requesters } from "@/scripts/requests";
 import { useRef, useState, useEffect, ReactElement, CSSProperties } from "react";
 import { EditIcon, EditableComponent, EditableString } from "./editable";
@@ -216,6 +217,8 @@ export default function TripInfoBar({ trip, reqs }:{ trip: TripWithSignup, reqs:
           <SignupButton trip={trip} reqs={reqs} />
         </div>
       </div>
+      {/*WaiverForm opens the waiver here, so it spans the image and info columns both*/}
+      <div id={WAIVER_SLOT_ID}/>
     </div>
   )
 }

@@ -47,7 +47,8 @@ Firebase config is **hardcoded** in `src/scripts/firebase.ts`, not env-driven. T
 | | | - trips/
 | | | | - page.tsx, TripDisp.tsx, CreationButton.tsx - trips browse page (Open trips vs. past/closed)
 | | | | - creation-form/ - trip creation form, leaders/admins only
-| | | | - view/ - trip detail page; the most complex area of the site (see Trip Page Architecture)
+| | | | - view/ - trip detail page; the most complex area of the site (see Trip Page Architecture). WaiverForm.tsx is the Selected/Waitlisted panel: confirming means signing the waiver in waiverText.ts
+| | | | - waivers/ - the per-trip waiver page leaders send the club administrator (/trips/waivers?id=&key=); sign-in required, refreshes every minute
 | | | | - trips-form/ - DEAD (see Known Dead Code)
 | | | - user/ - profile page: user info, editable phone, tables of hosted/upcoming/past trips
 | | | - api/auth/[...nextauth]/route.ts - next-auth config: Google provider, token refresh, @brown.edu/@risd.edu allowlist
