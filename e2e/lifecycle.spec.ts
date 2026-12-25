@@ -78,6 +78,7 @@ test("a trip runs from creation through attendance", async ({ page, request }) =
     await page.fill('input[name="plannedDate"]', TODAY);
     await page.fill('input[name="plannedEndDate"]', TODAY);
     await page.fill('input[name="maxSize"]', String(TRIP_SIZE));
+    await page.check('input[name="driversWanted"][value="no"]'); //Required yes/no
     // Class A ($5) rather than a free trip, so the payment path gets exercised.
     await page.fill('input[name="class"]', "A");
     // openTrip refuses to publish a trip missing either description.
@@ -208,8 +209,10 @@ test("a trip runs from creation through attendance", async ({ page, request }) =
   await test.step("leader pulls a replacement off the waitlist", async () => {
     await openTripPage(page, tripId);
     await page.getByRole("button", { name: /Participant List/ }).click();
-    //The button only reveals the count input; the reload comes after Enter submits it
-    await page.getByText("Add from Waitlist").click();
+    //Add Participants opens a menu; From Waitlist reveals the count input, and the reload
+    //comes after Enter submits it
+    await page.getByRole("button", { name: "Add Participants" }).click();
+    await page.getByRole("button", { name: "From Waitlist" }).click();
     const countInput = page.getByRole("spinbutton");
     await countInput.fill("1");
     const reloaded = page.waitForEvent("load", { timeout: 20_000 }).catch(() => {});

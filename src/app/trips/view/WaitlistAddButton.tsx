@@ -9,8 +9,11 @@ import { useState } from "react";
 //A side action for the participant dropdown: click to reveal a numeric input, then
 //Enter to pull that many people off the waitlist. The server clamps to what is
 //actually waitlisted, so a stale count here just promotes fewer than asked.
-export default function WaitlistAddButton({ trip, reqs, waitlistCount, onEmpty }:{ trip: TripWithSignup, reqs: Requesters, waitlistCount: number, onEmpty: () => void }) {
-  const [open, setOpen] = useState<boolean>(false);
+//startOpen shows the count input straight away (opened from the Add Participants menu), and
+//onClose hands back to that menu when the input closes
+export default function WaitlistAddButton({ trip, reqs, waitlistCount, onEmpty, startOpen = false, onClose }:{ trip: TripWithSignup, reqs: Requesters, waitlistCount: number, onEmpty: () => void, startOpen?: boolean, onClose?: () => void }) {
+  const [open, setOpenState] = useState<boolean>(startOpen);
+  const setOpen = (value: boolean) => { setOpenState(value); if (!value) onClose?.(); };
   const [count, setCount] = useState<string>("1");
 
   function submit() {

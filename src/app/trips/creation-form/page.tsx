@@ -11,6 +11,7 @@ interface TripForm {
   plannedEndDate: string;
   maxSize: string;
   waitlistSize: string;
+  driversWanted: '' | 'yes' | 'no'; //'' until answered - the question is required
   class: string;
   priceOverride: string;
   sentenceDesc: string;
@@ -32,6 +33,7 @@ const emptyForm = {
   plannedEndDate: '',
   maxSize: '',
   waitlistSize: '',
+  driversWanted: '' as const,
   class: '',
   priceOverride: '',
   sentenceDesc: '',
@@ -82,6 +84,9 @@ export default function CreateTripForm() {
     setError('');
     setSuccess(null);
 
+    if (!form.driversWanted) {
+      return setError('Please say whether this trip wants student drivers.');
+    }
     if (!(form.class || form.priceOverride)) {
       return setError('You must provide either a class or a price override.');
     }
@@ -103,6 +108,7 @@ export default function CreateTripForm() {
       plannedEndDate: endDate,
       maxSize: parseInt(form.maxSize, 10),
       waitlistSize: form.waitlistSize === '' ? null : parseInt(form.waitlistSize, 10), //Blank means unlimited
+      driversWanted: form.driversWanted === 'yes',
       class: form.class || null,
       priceOverride: form.priceOverride ? parseFloat(form.priceOverride) : null,
       sentenceDesc: form.sentenceDesc || null,
@@ -292,6 +298,25 @@ export default function CreateTripForm() {
             onChange={handleChange}
             className={iptStyle}
           />
+        </div>
+        {/* Drivers Wanted */}
+        <div>
+          <label className={labelStyle}>Does this trip want student drivers?</label>
+          <div className="flex gap-6">
+            {(['yes', 'no'] as const).map((answer) => (
+              <label key={answer} className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="radio"
+                  name="driversWanted"
+                  value={answer}
+                  checked={form.driversWanted === answer}
+                  onChange={handleChange}
+                  required
+                />
+                {answer === 'yes' ? 'Yes' : 'No'}
+              </label>
+            ))}
+          </div>
         </div>
         {/* Class or Price Override */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">

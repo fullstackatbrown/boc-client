@@ -51,6 +51,8 @@ export default function TripDisp({ trips }:{ trips: Trip[] }) {
                       <p className={`mt-0 text-sm ${closed ? "text-gray-600" : yellow ? "text-boc_medbrown" : "text-boc_slate"}`}>
                         Date: {formatDateString(trip.plannedDate)}
                         {closed && <span className="ml-2 px-2 py-0.5 rounded-full bg-gray-500 text-white text-xs font-bold">Signups closed</span>}
+                        {/*Only while drivers can still sign up*/}
+                        {trip.driversWanted && trip.status === TripStatus.Open && <span className="ml-2 px-2 py-0.5 rounded-full bg-boc_darkbrown text-white text-xs font-bold whitespace-nowrap">Drivers wanted</span>}
                       </p>
                     </div>
                   </div>

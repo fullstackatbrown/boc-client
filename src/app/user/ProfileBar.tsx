@@ -82,6 +82,7 @@ export default function ProfileBar({ userProfile, submitPhone }:{ userProfile: U
             </div>
             <div className="text-2xl text-boc_green">
                 {userProfile.role}
+                {userProfile.driverSeats > 0 && ` | Driver (${userProfile.driverSeats} Seats)`}
             </div>
             <div className="flex flex-col items-center gap-2 desktop:flex-row desktop:items-start
             desktop:gap-12 text-xl mt-4">

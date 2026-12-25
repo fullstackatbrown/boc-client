@@ -7,7 +7,8 @@ import { FaceFrownIcon } from "@heroicons/react/24/outline";
 //NOTE: reqs is used here to flag whether or not participant removal should be enabled, which is perhaps not the best practice, 
 //but I don't want to add another annoying boolean flag...
 //So, only specify reqs IF you want participant removal to be enabled!
-export default function ParticipantList({ trip, participants, reqs }:{ trip: TripWithSignup, participants: TripParticipant[], reqs?: Requesters }) {
+//showSeats adds a SEATS column, for the drivers table
+export default function ParticipantList({ trip, participants, reqs, showSeats = false }:{ trip: TripWithSignup, participants: TripParticipant[], reqs?: Requesters, showSeats?: boolean }) {
   const extraData = !([TripStatus.Staging, TripStatus.Open].includes(trip.status));
   return (
     <div className="flex justify-center">
@@ -23,6 +24,7 @@ export default function ParticipantList({ trip, participants, reqs }:{ trip: Tri
           <tr className="hidden sm:table-row px-4 py-2 text-center font-bold">
             <Th>NAME</Th>
             <Th>EMAIL</Th>
+            { showSeats ? <Th>SEATS</Th> : <></> }
             { extraData 
               ? <>
                 <Th>CONFIRMED</Th>
@@ -31,7 +33,7 @@ export default function ParticipantList({ trip, participants, reqs }:{ trip: Tri
               : <></>}
           </tr>
           {participants.map((part) => (
-            <ParticipantRow key={part.email} part={part} extraData={extraData} trip={trip} reqs={reqs} />
+            <ParticipantRow key={part.email} part={part} extraData={extraData} trip={trip} reqs={reqs} showSeats={showSeats} />
           ))}
         </tbody>
       </table>
@@ -46,7 +48,7 @@ function onRemoveParticipant(part: TripParticipant, trip: TripWithSignup, reqs: 
     .catch((err) => alert(`You should not be seeing this! Contact a site administrator and share this message with them. ERROR: ${err}`));
 }
 
-function ParticipantRow({ part, extraData, trip, reqs }: { part: TripParticipant, extraData: boolean, trip: TripWithSignup, reqs?: Requesters }) {
+function ParticipantRow({ part, extraData, trip, reqs, showSeats }: { part: TripParticipant, extraData: boolean, trip: TripWithSignup, reqs?: Requesters, showSeats: boolean }) {
   const [menuPosition, setMenuPosition] = useState<{ x: number; y: number } | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -117,6 +119,7 @@ function ParticipantRow({ part, extraData, trip, reqs }: { part: TripParticipant
         )}
       </Td>
       <Td className="w-full sm:w-auto">{part.email}</Td>
+      { showSeats ? <Td className="w-full sm:w-auto"><span className="sm:hidden">Seats: </span>{part.driverSeats}</Td> : <></> }
       { extraData
       ? <>
         {/* Below sm the two status cells collapse into one sentence, since the header that
@@ -151,7 +154,7 @@ function ParticipantRow({ part, extraData, trip, reqs }: { part: TripParticipant
   // );
 // }
 
-function Td(props: { children: React.ReactNode, className?: string }) {
+export function Td(props: { children: React.ReactNode, className?: string }) {
   //Below sm long emails wrap inside the card; at sm+ the cell scrolls, as it always has
   return (
     <td className={`block sm:table-cell border-boc_green rounded-lg p-[5px] text-center text-boc_darkbrown border-2
@@ -161,7 +164,7 @@ function Td(props: { children: React.ReactNode, className?: string }) {
   );
 }
 
-function Th(props: { children: React.ReactNode }) {
+export function Th(props: { children: React.ReactNode }) {
   return (
     <th
       className="border-boc_green rounded-t-lg p-[5px] bg-green-100 

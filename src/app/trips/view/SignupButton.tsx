@@ -26,15 +26,16 @@ function GoodNews({ text }: { text: string }) { return <Message text={text} bgCo
 
 const STORE_URL = "https://payment.brown.edu/C20460_ustores/web/store_cat.jsp?STOREID=2&CATID=396";
 
-export default function SignupButton({ trip, reqs }:{ trip: TripWithSignup, reqs: Requesters }) { //Any component that uses useSearchParams MUST be wrapped in a Suspense component as of the latest Next version
+//viewerDriverSeats > 0 means the viewer is a registered driver, who may sign up as one
+export default function SignupButton({ trip, reqs, viewerDriverSeats = 0 }:{ trip: TripWithSignup, reqs: Requesters, viewerDriverSeats?: number }) { //Any component that uses useSearchParams MUST be wrapped in a Suspense component as of the latest Next version
   return (
     <Suspense fallback={<div className="px-6 sm:px-10 desktop:px-20 text-center">Loading...</div>}>
-      <SignupButtonContent trip={trip} reqs={reqs}/>
+      <SignupButtonContent trip={trip} reqs={reqs} viewerDriverSeats={viewerDriverSeats}/>
     </Suspense>
   )
 }
 
-function SignupButtonContent({ trip, reqs }:{ trip: TripWithSignup, reqs: Requesters }) {
+function SignupButtonContent({ trip, reqs, viewerDriverSeats }:{ trip: TripWithSignup, reqs: Requesters, viewerDriverSeats: number }) {
   //Signup/confirm/cancel functionality
   const { backendPost, sessionStatus } = reqs;
   const searchParams = useSearchParams();
@@ -54,7 +55,7 @@ function SignupButtonContent({ trip, reqs }:{ trip: TripWithSignup, reqs: Reques
     return <></>
   }
 
-  async function simpleUpdate(path: string) {
+  async function simpleUpdate(path: string, body: object = {}) {
     let stat = await sessionStatus()
     const params = new URLSearchParams(searchParams.toString());
     if (stat != AuthStat.Auth) { //Users may not be signed in
@@ -67,7 +68,7 @@ function SignupButtonContent({ trip, reqs }:{ trip: TripWithSignup, reqs: Reques
       //signIn navigates away; the post is retried after login via post_login_action
       return;
     }
-    await backendPost(path, {});
+    await backendPost(path, body);
     params.delete("post_login_action"); //In case it was in use
     window.location.href = `${pathname}?${params.toString()}`;
   }
@@ -113,17 +114,30 @@ function SignupButtonContent({ trip, reqs }:{ trip: TripWithSignup, reqs: Reques
   )
   //Possible components
   const Staging = <Informational text="This trip is not yet public" />
+  //A registered driver on a trip wanting drivers chooses how to sign up; drivers being signed
+  //in already, the driver button never needs the logged-out path simpleUpdate handles
   const SignUpButton = (
     <div className="w-full flex flex-col gap-2 justify-stretch items-stretch">
       <Informational text="Signups usually close 3-4 days before the trip date." />
-      <BOCButton
-        text="Sign up for this trip!"
-        onClick={() => simpleUpdate(`/trip/${trip.id}/signup`)}
-      ></BOCButton>
+      {trip.driversWanted && viewerDriverSeats > 0 ? (
+        //Side by side wherever the column has room: stacked on phones, and again just past the
+        //desktop breakpoint, where this column is at its narrowest (~290px at 1150)
+        <div className="flex flex-col sm:flex-row desktop:flex-col min-[1250px]:flex-row gap-2">
+          <BOCButton text="Sign up!" onClick={() => simpleUpdate(`/trip/${trip.id}/signup`)} grow/>
+          <BOCButton text="Sign up as a driver!" onClick={() => simpleUpdate(`/trip/${trip.id}/signup`, { asDriver: true })} brown grow/>
+        </div>
+      ) : (
+        <BOCButton
+          text="Sign up for this trip!"
+          onClick={() => simpleUpdate(`/trip/${trip.id}/signup`)}
+        ></BOCButton>
+      )}
     </div>
   )
   const SignupsClosed = <Informational text="Signups have closed"/>
-  const SignedUp = <Informational text="You are signed up! We'll let you know once the lottery has run if you were selected." />
+  const SignedUp = <Informational text={trip.userData?.driver
+    ? "You are signed up as a driver! We'll let you know if the leaders select you as one; otherwise, you'll hear from us once the lottery has run."
+    : "You are signed up! We'll let you know once the lottery has run if you were selected."} />
   const NotSelected = <BadNews text="Unfortunately, you were not selected for this trip. Your odds of getting on a future trip are now increased!"/>
   //Confirming is signing the trip waiver - see WaiverForm
   const Selected = <WaiverForm trip={trip} reqs={reqs} onCancel={() => setShowPopup(true)}

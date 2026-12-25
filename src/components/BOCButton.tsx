@@ -1,6 +1,9 @@
-function BOCButton(props: { text: string; onClick: () => void; negative?: boolean; grow?: boolean; disabled?: boolean }) {
-  const { text, onClick, negative, grow, disabled } = props;
-  const [bgColor, hoverColor] = (negative ? ["bg-red-600", "hover:bg-red-700"] : ["bg-boc_darkgreen", "hover:bg-green-700"])
+//`brown` is the alternative to the default green, for a second action beside it
+function BOCButton(props: { text: string; onClick: () => void; negative?: boolean; brown?: boolean; grow?: boolean; disabled?: boolean }) {
+  const { text, onClick, negative, brown, grow, disabled } = props;
+  const [bgColor, hoverColor] = negative ? ["bg-red-600", "hover:bg-red-700"]
+    : brown ? ["bg-boc_darkbrown", "hover:bg-boc_medbrown"]
+    : ["bg-boc_darkgreen", "hover:bg-green-700"];
   return (
     <button
       onClick={onClick}

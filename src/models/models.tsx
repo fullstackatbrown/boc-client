@@ -9,6 +9,7 @@ export interface Trip {
   plannedEndDate: string | null,
   maxSize: number,
   waitlistSize: number | null, //null means an unlimited waitlist
+  driversWanted: boolean, //Leaders want student drivers; registered drivers can sign up as one
   class: TripClass | null,
   priceOverride: number | null, 
   sentenceDesc: string | null, 
@@ -23,6 +24,7 @@ export interface Trip {
 export enum Role { Leader = 'Leader', Participant = 'Participant', Admin = 'Admin', None = 'None' }
 export interface User extends SimpleUser {
   phone: string, 
+  driverSeats: number, //Seats in their car, driver's included, if a registered driver; 0 otherwise
   role: Role,
   hasWaiver: boolean,
   tripsLead: number, 
@@ -40,6 +42,7 @@ export interface TripSignUp {
   confirmed: boolean;
   paid: boolean
   waiver: Waiver | null; //Signing it is how a participant confirms
+  driver: boolean; //Signed up as a driver
   createdAt: string;
   updatedAt: string;
 }
@@ -76,4 +79,6 @@ export interface TripParticipant extends SimpleUser {
   confirmed: boolean,
   paid: boolean,
   waiver: Waiver | null,
+  driver: boolean, //Signed up as a driver
+  driverSeats: number, //Seats in their car (their registration, not per trip)
 }

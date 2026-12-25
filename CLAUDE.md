@@ -50,7 +50,7 @@ Firebase config is **hardcoded** in `src/scripts/firebase.ts`, not env-driven. T
 | | | | - view/ - trip detail page; the most complex area of the site (see Trip Page Architecture). WaiverForm.tsx is the Selected/Waitlisted panel: confirming means signing the waiver in waiverText.ts
 | | | | - waivers/ - the per-trip waiver page leaders send the club administrator (/trips/waivers?id=&key=); sign-in required, refreshes every minute
 | | | | - trips-form/ - DEAD (see Known Dead Code)
-| | | - user/ - profile page: user info, editable phone, tables of hosted/upcoming/past trips
+| | | - user/ - profile page: user info, editable phone, tables of hosted/upcoming/past trips. "Change Driver Status" opens DriverStatusBox.tsx (register/unregister as a SafeDrive driver with a seat count); a driver's role line reads "Participant | Driver (N Seats)"
 | | | - api/auth/[...nextauth]/route.ts - next-auth config: Google provider, token refresh, @brown.edu/@risd.edu allowlist
 | | | - api/auth/error/page.tsx - shown when the email-domain check rejects a login
 | | | - dev-login/ - test-login page over the `e2e` provider; renders only when NEXT_PUBLIC_E2E=1
@@ -117,7 +117,10 @@ page.tsx               fetches GET /trip/:id (auth-aware), handles 401/404, rend
       EditableCost     cost editing (class vs priceOverride)
       SignupButton     participant-facing state machine
     BottomLeaderControls   leader-only: sentenceDesc, maxSize, status bar
-      KeyInfoBar       participant lists and counts, varying by trip status
+      KeyInfoBar       participant lists and counts, varying by trip status. Trips with
+                       drivers split the list: DriverTable (Open, with Select) or a SEATS
+                       column ParticipantList (later), then participants. Pre-Trip's add and
+                       copy tools live in PreTripMenus (Add Participants, Copy Emails)
         ParticipantList
       AttendanceForm   Post-Trip only
 ```

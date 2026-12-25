@@ -9,35 +9,13 @@ import Dropdown from "@/components/Dropdown";
 import { ArrowDownTrayIcon, ClipboardDocumentCheckIcon, ClipboardDocumentIcon } from "@heroicons/react/24/outline";
 import HoverButton, { HoverButtonProps } from "@/components/HoverButton";
 import Popup from "@/components/Popup";
-import WaitlistAddButton from "./WaitlistAddButton";
-import AddByEmailButton from "./AddByEmailButton";
+import DriverTable from "./DriverTable";
+import { AddParticipantsMenu, CopyEmailsMenu, copyStringsToClipboard } from "./PreTripMenus";
 
-function copyStringsToClipboard(strings: string[]) {
-  const text = strings.join('\n');
-  if (navigator.clipboard) {
-    navigator.clipboard.writeText(text)
-      .catch((err) => console.log(`Failure to copy to clipboard: ${err}`))
-  } else {
-    alert("Browser unequiped with modern clipboard copying functionality. Please switch to a more modern browser.");
-    // Fallback for older browsers
-    // const textArea = document.createElement('textarea');
-    // textArea.value = text;
-    // document.body.appendChild(textArea);
-    // textArea.focus();
-    // textArea.select();
-    // try {
-    //   document.execCommand('copy');
-    //   console.log('Copied to clipboard');
-    // } catch (err) {
-    //   console.error('Fallback: Copy failed', err);
-    // }
-    // document.body.removeChild(textArea);
-  }
-}
 
 function downloadSingupsCsv(signups: TripParticipant[]) {
   //Generate headers and rows and compile into content list
-  const headers = ['First Name', 'Last Name', 'Email', 'Status', 'Confirmed', 'Paid'];
+  const headers = ['First Name', 'Last Name', 'Email', 'Status', 'Confirmed', 'Paid', 'Driver', 'Driver Seats'];
   const rows = signups.map(p => [
     p.firstName,
     p.lastName,
@@ -45,6 +23,8 @@ function downloadSingupsCsv(signups: TripParticipant[]) {
     p.status,
     p.confirmed ? 'Yes' : 'No',
     p.paid ? 'Yes' : 'No',
+    p.driver ? 'Yes' : 'No', //Signed up as a driver on this trip
+    p.driver ? p.driverSeats : '',
   ]);
   const csvContent = [
     headers.join(','),
@@ -66,11 +46,13 @@ function downloadSingupsCsv(signups: TripParticipant[]) {
 
 const copyIcon = <ClipboardDocumentIcon className={`w-5 h-5 text-boc_darkgreen`}/>
 const copiedIcon = <ClipboardDocumentCheckIcon className={`w-5 h-5 text-boc_darkgreen`}/>
-function ParticipantDropdown({ header, signups, trip, reqs, setParticipantPopup, waitlistCount }:{ header: string, signups: TripParticipant[], trip: TripWithSignup, reqs?: Requesters, setParticipantPopup?: Dispatch<SetStateAction<boolean>>, waitlistCount?: number }) {
+//`content` replaces the default single participant table (drivers and participants split);
+//`allSignups` is every signup, which Pre-Trip's Copy Emails menu picks lists from
+function ParticipantDropdown({ header, signups, trip, reqs, setParticipantPopup, waitlistCount, content, allSignups }:{ header: string, signups: TripParticipant[], trip: TripWithSignup, reqs?: Requesters, setParticipantPopup?: Dispatch<SetStateAction<boolean>>, waitlistCount?: number, content?: ReactNode, allSignups?: TripParticipant[] }) {
   const [currCopyIcon, setCurrCopyIcon] = useState<ReactNode>(copyIcon);
   const preTrip = setParticipantPopup && reqs; //Pre-Trip is the one caller passing these
   let sideActions: (HoverButtonProps | ReactNode)[] = [];
-  //Pre-Trip copies participant emails from the row of copy buttons below instead, so this bar fits
+  //Pre-Trip copies emails from its Copy Emails menu instead
   if (!preTrip) sideActions.push({
     header: "Copy Emails",
     icon: copyIcon,
@@ -87,57 +69,32 @@ function ParticipantDropdown({ header, signups, trip, reqs, setParticipantPopup,
     onClick: () => { downloadSingupsCsv(signups) }
   });
   if (preTrip) sideActions.push(
-    <WaitlistAddButton trip={trip} reqs={reqs} waitlistCount={waitlistCount ?? 0} onEmpty={() => setParticipantPopup(true)}/>,
-    <AddByEmailButton trip={trip} reqs={reqs} selectedEmails={signups.map((tp) => tp.email)}/>
+    <AddParticipantsMenu trip={trip} reqs={reqs} waitlistCount={waitlistCount ?? 0}
+      selected={signups} onEmptyWaitlist={() => setParticipantPopup(true)}/>,
+    <CopyEmailsMenu signups={allSignups ?? signups}/>
   )
   return <Dropdown
     header={header}
-    content={<ParticipantList trip={trip} participants={signups} reqs={reqs}/>}
+    content={content ?? <ParticipantList trip={trip} participants={signups} reqs={reqs}/>}
     sideActions={sideActions}
   />
 }
 
-function NonSelectedEmailButtons({ signups }:{ signups: TripParticipant[] }) {
-  const participantEmails = signups.filter((su) => su.status == SignupStatus.Selected).map((su) => su.email);
-  const waitlistedEmails = signups.filter((su) => su.status == SignupStatus.Waitlisted).map((su) => su.email);
-  const notSelectedEmails = signups.filter((su) => su.status == SignupStatus.NotSelected).map((su) => su.email);
-  const [currParticipantCopyIcon, setCurrParticipantCopyIcon] = useState<ReactNode>(copyIcon);
-  const [currWaitlistCopyIcon, setCurrWaitlistCopyIcon] = useState<ReactNode>(copyIcon);
-  const [currNotSelectedCopyIcon, setCurrNotSelectedCopyIcon] = useState<ReactNode>(copyIcon);
+const tableLabel = (text: string) => <h3 className="px-2 text-lg font-bold text-boc_darkbrown">{text}</h3>;
+
+//From Pre-Trip on, a trip with drivers shows them in their own table, with seats, above
+//everyone else; `reqs` enables Remove Participant on both, as on the single table
+function DriverSplit({ trip, list, reqs }:{ trip: TripWithSignup, list: TripParticipant[], reqs?: Requesters }) {
+  const drivers = list.filter((tp) => tp.driver);
+  if (!trip.driversWanted && drivers.length === 0) return <ParticipantList trip={trip} participants={list} reqs={reqs}/>;
   return (
-    <div className="w-full flex flex-wrap justify-start">
-      <HoverButton 
-        header="Copy Participant Emails" 
-        icon={copyIcon}
-        repIcon={{
-          replacementIcon: copiedIcon,
-          currIcon: currParticipantCopyIcon,
-          setCurrIcon: setCurrParticipantCopyIcon,
-        }}
-        onClick={() => copyStringsToClipboard(participantEmails)}
-      />
-      <HoverButton 
-        header="Copy Waitlist Emails" 
-        icon={copyIcon}
-        repIcon={{
-          replacementIcon: copiedIcon,
-          currIcon: currWaitlistCopyIcon,
-          setCurrIcon: setCurrWaitlistCopyIcon,
-        }}
-        onClick={() => copyStringsToClipboard(waitlistedEmails)}
-      />
-      <HoverButton 
-        header="Copy Not Selected Emails" 
-        icon={copyIcon}
-        repIcon={{
-          replacementIcon: copiedIcon,
-          currIcon: currNotSelectedCopyIcon,
-          setCurrIcon: setCurrNotSelectedCopyIcon,
-        }}
-        onClick={() => copyStringsToClipboard(notSelectedEmails)}
-      />
+    <div className="flex flex-col gap-4">
+      <div>{tableLabel("Drivers")}{drivers.length
+        ? <ParticipantList trip={trip} participants={drivers} reqs={reqs} showSeats/>
+        : <p className="px-2 italic text-boc_darkbrown">No drivers on the trip.</p>}</div>
+      <div>{tableLabel("Participants")}<ParticipantList trip={trip} participants={list.filter((tp) => !tp.driver)} reqs={reqs}/></div>
     </div>
-  )
+  );
 }
 
 //The link to the waiver page leaders send the club administrator, from Pre-Trip on. The
@@ -188,8 +145,16 @@ export default function KeyInfoBar({ trip, reqs }:{ trip: TripWithSignup, reqs: 
             : <>✅<span className="text-green-500 italic"> more (or equal) signups than trip size</span></>
           }
           </p>);
+        //Driver signups get their own table above everyone else's, once a trip wants drivers
+        const drivers = signups.filter((tp) => tp.driver);
+        const tables = trip.driversWanted || drivers.length > 0
+          ? <div className="flex flex-col gap-4">
+              <div>{tableLabel("Drivers")}<DriverTable trip={trip} drivers={drivers} reqs={reqs}/></div>
+              <div>{tableLabel("Participants")}<ParticipantList trip={trip} participants={signups.filter((tp) => !tp.driver)}/></div>
+            </div>
+          : undefined;
         content = <div className="flex flex-col gap-1">
-          <ParticipantDropdown header="Signup List" signups={signups} trip={trip}/>
+          <ParticipantDropdown header="Signup List" signups={signups} trip={trip} content={tables}/>
           { bar }
         </div>
       }
@@ -204,9 +169,9 @@ export default function KeyInfoBar({ trip, reqs }:{ trip: TripWithSignup, reqs: 
           </div>);
         content = <div className="flex flex-col gap-1">
           <ParticipantDropdown header="Participant List" signups={selectedSignups} trip={trip} reqs={reqs} setParticipantPopup={setAddParticipantPopup}
-            waitlistCount={signups.filter((tp) => tp.status == SignupStatus.Waitlisted).length}/>
+            waitlistCount={signups.filter((tp) => tp.status == SignupStatus.Waitlisted).length} allSignups={signups}
+            content={<DriverSplit trip={trip} list={selectedSignups} reqs={reqs}/>}/>
           { bar }
-          <NonSelectedEmailButtons signups={signups} />
           <WaiverLinkBar trip={trip} />
         </div>
       }
@@ -218,7 +183,8 @@ export default function KeyInfoBar({ trip, reqs }:{ trip: TripWithSignup, reqs: 
             <p><span className="font-bold">Paid:</span>&nbsp;{paidNum} / <span className="text-red-500">?</span>&nbsp;<span className="italic">Take attendance to know how many payments are needed</span></p>
           </div>);
         content = <div className="flex flex-col gap-1">
-          <ParticipantDropdown header="Participant List" signups={selectedSignups} trip={trip}/>
+          <ParticipantDropdown header="Participant List" signups={selectedSignups} trip={trip}
+            content={<DriverSplit trip={trip} list={selectedSignups}/>}/>
           { bar }
           <WaiverLinkBar trip={trip} />
         </div>
@@ -236,7 +202,8 @@ export default function KeyInfoBar({ trip, reqs }:{ trip: TripWithSignup, reqs: 
             </p>
           </div>);
         content = <div className="flex flex-col gap-1">
-          <ParticipantDropdown header="Participant List" signups={attendedSignups} trip={trip}/>
+          <ParticipantDropdown header="Participant List" signups={attendedSignups} trip={trip}
+            content={<DriverSplit trip={trip} list={attendedSignups}/>}/>
           { bar }
           <WaiverLinkBar trip={trip} />
         </div>

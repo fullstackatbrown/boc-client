@@ -1,6 +1,6 @@
 'use client'
 
-import { TripWithSignup, SimpleUser, TripRole } from "@/models/models";
+import { TripWithSignup, SimpleUser, TripRole, TripStatus } from "@/models/models";
 import imgPlaceholder from "@/assets/images/trips/img-placeholder.png"
 import Logo from "@/assets/images/header/logo.svg"
 import SignupButton from "./SignupButton";
@@ -90,6 +90,16 @@ export default function TripInfoBar({ trip, reqs }:{ trip: TripWithSignup, reqs:
   const imageRef = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState<number>(0);
   const [editSpecs, setEditSpecs] = useState<EditSpecs|null>(null);
+  //Whether the viewer is a registered driver: it picks the Drivers Wanted wording and offers
+  //the driver signup button. Only asked while drivers can still sign up.
+  const wantsDrivers = trip.driversWanted && trip.status === TripStatus.Open;
+  const [viewerDriverSeats, setViewerDriverSeats] = useState<number>(0);
+  useEffect(() => {
+    if (!wantsDrivers) return;
+    reqs.backendGet("/user")
+      .then((res) => setViewerDriverSeats(res.data.driverSeats))
+      .catch(() => {}); //Signed out: not a driver as far as this page knows
+  }, [wantsDrivers, reqs]);
 
   useEffect(()=>{ 
     if (trip.userData?.tripRole == TripRole.Leader) {
@@ -177,6 +187,14 @@ export default function TripInfoBar({ trip, reqs }:{ trip: TripWithSignup, reqs:
   const cost = tripCost(trip)
   return (
     <div className="w-full pt-4">
+      {wantsDrivers && (
+        <div className="w-full p-4 mb-4 rounded-lg bg-boc_lightbrown text-boc_darkbrown">
+          <b>Drivers Wanted!</b>{" "}
+          {viewerDriverSeats > 0
+            ? "That means you!"
+            : <>If you&apos;re a SafeDrive-certified driver with a car, you can register as one on <Link href="/user" className="underline">your profile</Link>.</>}
+        </div>
+      )}
       <div className="flex flex-col gap-4 desktop:flex-row desktop:gap-x-4 desktop:gap-y-0">
         {/* Image wrapper with dynamic height */}
         <div style={imgSizeVar} className={imgSizeClasses}>
@@ -214,7 +232,7 @@ export default function TripInfoBar({ trip, reqs }:{ trip: TripWithSignup, reqs:
 
             </div>
           </div>
-          <SignupButton trip={trip} reqs={reqs} />
+          <SignupButton trip={trip} reqs={reqs} viewerDriverSeats={viewerDriverSeats} />
         </div>
       </div>
       {/*WaiverForm opens the waiver here, so it spans the image and info columns both*/}

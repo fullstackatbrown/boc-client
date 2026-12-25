@@ -1,9 +1,10 @@
 "use client"
 
-import { TripStatus, TripWithSignup } from "@/models/models";
+import { SignupStatus, TripParticipant, TripStatus, TripWithSignup } from "@/models/models";
 import { Requesters } from "@/scripts/requests";
 import { EditIcon, EditableComponent } from "./editable";
-import { Dispatch, ReactNode, SetStateAction, useState } from "react";
+import { Dispatch, ReactNode, SetStateAction, useEffect, useState } from "react";
+import BOCButton from "@/components/BOCButton";
 import KeyInfoBar from "./KeyInfoBar";
 import Popup from "@/components/Popup";
 import AttendanceForm from "./AttendanceForm";
@@ -152,6 +153,66 @@ function TripStatusBar({ trip, reqs, setPopup, showAttendanceForm, setShowAttend
   )
 }
 
+//Yes/No, edited like the size fields beside it. Only before the lottery, and not once a driver
+//has been selected; turning it off with driver signups asks first, since the server converts
+//them to normal signups and emails those drivers.
+function DriversWanted({ trip, reqs }:{ trip: TripWithSignup, reqs: Requesters }) {
+  const [editing, setEditing] = useState(false);
+  const [drivers, setDrivers] = useState<TripParticipant[]>([]);
+  const [loaded, setLoaded] = useState(trip.status === TripStatus.Staging); //Staging has no signups to load
+  const [confirmingOff, setConfirmingOff] = useState(false);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    if (trip.status !== TripStatus.Open) return;
+    reqs.backendGet(`/trip/${trip.id}/lead/participants`)
+      .then((res) => { setDrivers(res.data.filter((tp: TripParticipant) => tp.driver)); setLoaded(true); })
+      .catch(() => {}); //No pencil without knowing whether a driver is selected
+  }, [trip.id, trip.status, reqs]);
+
+  const answer = trip.driversWanted ? "Yes" : "No";
+  const editable = loaded && [TripStatus.Staging, TripStatus.Open].includes(trip.status)
+    && !drivers.some((d) => d.status === SignupStatus.Selected);
+  if (!editable) return <p>{answer}</p>;
+
+  function save(driversWanted: boolean) {
+    setSaving(true);
+    reqs.backendPost(`/trip/${trip.id}/lead/alter`, { driversWanted })
+      .then(() => window.location.reload())
+      .catch((err) => { setSaving(false); alert(err.response?.data?.errMessage ?? `You shouldn't be seeing this! Send this message to a site administrator. ERROR: ${err}`); });
+  }
+  function choose(driversWanted: boolean) {
+    setEditing(false);
+    if (driversWanted === trip.driversWanted) return;
+    if (!driversWanted && drivers.length > 0) setConfirmingOff(true);
+    else save(driversWanted);
+  }
+
+  return (
+    <>
+      {editing ? (
+        <select autoFocus value={answer} onChange={(e) => choose(e.target.value === "Yes")} onBlur={() => setEditing(false)}
+          className="border border-gray-300 rounded px-2 py-1 w-full">
+          <option>Yes</option>
+          <option>No</option>
+        </select>
+      ) : (
+        <div onClick={() => setEditing(true)} className="cursor-pointer flex items-center gap-2">
+          <p>{answer} &nbsp; {EditIcon}</p>
+        </div>
+      )}
+      {confirmingOff && (
+        <Popup onClose={() => !saving && setConfirmingOff(false)}>
+          <div className="flex flex-col gap-3 max-w-md">
+            <h1 className="text-boc_green font-funky text-center">Stop wanting drivers?</h1>
+            <p>{drivers.length} {drivers.length === 1 ? "person has" : "people have"} signed up as {drivers.length === 1 ? "a driver" : "drivers"}. Turning off Drivers Wanted will convert all driver signups to regular signups and email those drivers to let them know.</p>
+            <BOCButton text={saving ? "Saving…" : "Turn Off Drivers Wanted"} onClick={() => save(false)} disabled={saving} negative/>
+          </div>
+        </Popup>
+      )}
+    </>
+  );
+}
+
 export default function BottomLeaderControls({ trip, reqs }:{ trip: TripWithSignup, reqs: Requesters }) {
   const [popup, setPopup] = useState(false);
   const [showAttendanceForm, setShowAttendanceForm] = useState(false);
@@ -198,18 +259,23 @@ export default function BottomLeaderControls({ trip, reqs }:{ trip: TripWithSign
   return (
     <div className="flex flex-col gap-4 mb-4">
       <div className="w-full border-b-2 border-dashed border-boc_medbrown"></div>
+      {/*The description gets the extra room; the three short values share the rest*/}
       <div className="flex flex-col gap-2 sm:flex-row sm:gap-4">
-        <div className="w-full sm:w-1/3">
+        <div className="w-full sm:w-2/5">
           <p className="font-bold">Sentence Description:</p>
           { sentenceDesc }
         </div>
-        <div className="w-full sm:w-1/3">
+        <div className="w-full sm:w-1/5">
           <p className="font-bold">Trip Size:</p>
           { maxSize }
         </div>
-        <div className="w-full sm:w-1/3">
+        <div className="w-full sm:w-1/5">
           <p className="font-bold">Waitlist Size:</p>
           { waitlistSize }
+        </div>
+        <div className="w-full sm:w-1/5">
+          <p className="font-bold">Drivers Wanted:</p>
+          <DriversWanted trip={trip} reqs={reqs}/>
         </div>
       </div>
       <KeyInfoBar trip={trip} reqs={reqs}/>

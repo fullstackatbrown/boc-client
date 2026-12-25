@@ -7,6 +7,7 @@ import { useRequesters }from "@/scripts/requests"
 import { User, TripSignUp } from "@/models/models"
 import { formatDateString } from "@/utils/utils"
 import ProfileBar from "./ProfileBar";
+import DriverStatusBox from "./DriverStatusBox";
 
 interface Trip { //Different from the Trip interface in models.tsx 
   tripId: number;
@@ -122,12 +123,15 @@ function tripTable(tripsType: String, trips: Trip[], onOpen: (tripId: number) =>
   );
 }
 
+const PROFILE_BUTTON = "whitespace-nowrap bg-boc_darkbrown text-white font-bold py-2 px-4 rounded-full hover:bg-boc_darkgreen transition duration-300 ease-in-out";
+
 export default function Profile() {
   const [userProfile, setUserProfile] = useState<User | null>(null);
   const [tripDetails, setTripDetails] = useState<Trip[]>([]);
   const [showPastTrips, setShowPastTrips] = useState(false);
   const [hostedTrips, setHostedTrips] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [driverBoxOpen, setDriverBoxOpen] = useState(false);
   // const [showPhone, setShowPhone] = useState(false);
   // const [phone, setPhone] = useState("");
 
@@ -193,6 +197,7 @@ export default function Profile() {
   const submitPhone = (newPhone: string) => {
     return backendPost("/user/add-phone", { phoneNum: newPhone })
   };
+  const submitDriverSeats = (seats: number) => backendPost("/user/driver", { seats });
 
   useEffect(() => {
     if (status !== "loading") {
@@ -218,15 +223,29 @@ export default function Profile() {
     <div className="h-full min-h-screen w-full px-6 sm:px-10 desktop:px-40 py-10">
       <ProfileBar userProfile={userProfile} submitPhone={submitPhone}/>
       <br/>
+      {driverBoxOpen && (
+        <div className="mb-4">
+          <DriverStatusBox
+            currentSeats={userProfile.driverSeats}
+            submit={submitDriverSeats}
+            onSaved={(seats) => { setUserProfile({ ...userProfile, driverSeats: seats }); setDriverBoxOpen(false); }}
+          />
+        </div>
+      )}
+      {/* Participants just get the driver button; leaders and admins also create trips here */}
+      <div className="flex flex-wrap justify-end gap-3 mb-6 desktop:mr-10">
+        <button className={PROFILE_BUTTON} onClick={() => setDriverBoxOpen(!driverBoxOpen)}>
+          {driverBoxOpen ? "Close Driver Status" : "Change Driver Status"}
+        </button>
+        {hostedTrips && (
+          <button className={PROFILE_BUTTON} onClick={() => router.push("/trips/creation-form")}>
+            + Create a New Trip
+          </button>
+        )}
+      </div>
       {/* Your trips table */}
       {hostedTrips && (
         <div id="hostedTrips" className="flex flex-col">
-          <button 
-            className="ml-auto mr-0 desktop:mr-10 whitespace-nowrap bg-boc_darkbrown text-white font-bold py-2 px-4 rounded-full hover:bg-boc_darkgreen transition duration-300 ease-in-out"
-            onClick={() => router.push("/trips/creation-form")}
-          >
-            + Create a New Trip
-          </button>
           {tripTable(
             "Your",
             tripDetails.filter(
