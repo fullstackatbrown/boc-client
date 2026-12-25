@@ -6,6 +6,10 @@ import Login from "@/components/Login";
 import BOCButton from "@/components/BOCButton";
 import { usePathname, useSearchParams } from "next/navigation";
 
+//The club's listserv. Brown members can join it straight from this page; anyone else gets an
+//"ask to join" button there instead. Also in boc-server's notifications.mjs (the weekly report).
+const LISTSERV_GROUP_URL = "https://groups.google.com/a/group.brown.edu/g/boc/";
+
 export default function MailingList() { //Any component that uses useSearchParams MUST be wrapped in a Suspense component as of the latest Next version
   return (
     <Suspense fallback={<div className="px-6 sm:px-10 desktop:px-20 text-center">Loading...</div>}>
@@ -25,6 +29,9 @@ function MailingListContent() {
       await signIn("google", { callbackUrl: `${window.location.origin}${pathname}?post_login_action=subscribe` })
     } else {
       if (!joined) {
+        //Opened before the request, while the click still counts as one - otherwise the
+        //browser blocks it as a popup. Joining itself happens on the group's page.
+        window.open(LISTSERV_GROUP_URL, "_blank", "noopener");
         backendPost("/user/listserv-add", {})
         .then((_): void => { window.location.href = window.location.href.split("?")[0]; })
         .catch((err): void => { 
@@ -81,9 +88,15 @@ function MailingListContent() {
 
         {/* Centered email form */}
         { joined 
-          ? <div className="border-2 border-boc_medbrown p-4 rounded-2xl text-xl">
-            Thanks for Signing Up!
-          </div>
+          ? <div className="flex flex-col items-center gap-3">
+              <div className="border-2 border-boc_medbrown p-4 rounded-2xl text-xl">
+                Thanks for Signing Up!
+              </div>
+              <p className="text-center text-gray-600">
+                In case you didn&apos;t finish signing up, you can join from the club&apos;s{" "}
+                <a href={LISTSERV_GROUP_URL} target="_blank" rel="noopener noreferrer" className="underline">Google Group page</a>.
+              </p>
+            </div>
           : <BOCButton text="Join Listserv" onClick={handleSubmit}/>
         }
         {/* <form
