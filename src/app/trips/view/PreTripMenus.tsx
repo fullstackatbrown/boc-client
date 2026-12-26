@@ -58,7 +58,7 @@ export function copyStringsToClipboard(strings: string[]) {
     navigator.clipboard.writeText(text)
       .catch((err) => console.log(`Failure to copy to clipboard: ${err}`))
   } else {
-    alert("Browser unequiped with modern clipboard copying functionality. Please switch to a more modern browser.");
+    alert("Browser unequipped with modern clipboard copying functionality. Please switch to a more modern browser.");
     // Fallback for older browsers
     // const textArea = document.createElement('textarea');
     // textArea.value = text;
