@@ -137,7 +137,7 @@ function SignupButtonContent({ trip, reqs, viewerDriverSeats }:{ trip: TripWithS
   const SignupsClosed = <Informational text="Signups have closed"/>
   const SignedUp = <Informational text={trip.userData?.driver
     ? "You are signed up as a driver! We'll let you know if the leaders select you as one; otherwise, you'll hear from us once the lottery has run."
-    : "You are signed up! Once the lottery has run, we'll let you know whether you were selected."} />
+    : "You are signed up! We'll let you know once the lottery has run if you were selected."} />
   const NotSelected = <BadNews text="Unfortunately, you were not selected for this trip. Your odds of getting on a future trip are now increased!"/>
   //Confirming is signing the trip waiver - see WaiverForm
   const Selected = <WaiverForm trip={trip} reqs={reqs} onCancel={() => setShowPopup(true)}

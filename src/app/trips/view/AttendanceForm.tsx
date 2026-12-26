@@ -247,11 +247,11 @@ const AttendanceForm: React.FC<AttendanceFormProps> = ({ trip, reqs }) => {
             <h1 className="text-boc_green font-funky text-center">Submit attendance?</h1>
             <ul className="list-disc pl-5">
               <li><b>{countOf(AttendanceStatus.Attended)}</b> attended</li>
-              <li><b>{countOf(AttendanceStatus.NoShow)}</b> no-show</li>
+              <li><b>{countOf(AttendanceStatus.NoShow)}</b> no show</li>
               <li><b>{countOf(AttendanceStatus.ExcusedAbsence)}</b> excused absence</li>
               <li><b>{additionalEmails.length}</b> additional participant{additionalEmails.length === 1 ? "" : "s"}</li>
             </ul>
-            <p>This can&apos;t be undone: participants are emailed, and no-shows lose lottery priority.</p>
+            <p>This can&apos;t be undone: participants are emailed, and no shows lose lottery priority.</p>
             <BOCButton text={submitting ? "Submitting…" : "Submit attendance"} onClick={submitAttendance} disabled={submitting}/>
           </div>
         </Popup>
