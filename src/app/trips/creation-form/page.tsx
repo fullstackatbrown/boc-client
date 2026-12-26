@@ -301,7 +301,7 @@ export default function CreateTripForm() {
         </div>
         {/* Drivers Wanted */}
         <div>
-          <label className={labelStyle}>Does this trip want student drivers?</label>
+          <label className={labelStyle}>Drivers needed?</label>
           <div className="flex gap-6">
             {(['yes', 'no'] as const).map((answer) => (
               <label key={answer} className="flex items-center gap-2 cursor-pointer">
