@@ -42,13 +42,13 @@ Firebase config is **hardcoded** in `src/scripts/firebase.ts`, not env-driven. T
 | | | | - land-tribute/, page.tsx - static, text-only about pages
 | | | | - photo-album/page.disabled.tsx - DEAD (see Known Dead Code)
 | | | - gear-room/ - gear rental info + policies subpage; pulls Firestore `gear-room/contact` and `gear-room/hours`
-| | | - get-involved/ - listserv signup button; posts to /user/listserv-add
+| | | - get-involved/ - listserv signup button: opens the club's Google Group (where Brown members join and others ask to join) and records the signup via /user/listserv-add
 | | | - logout/ - auto-signOut page with a 2s delay
 | | | - trips/
 | | | | - page.tsx, TripDisp.tsx, CreationButton.tsx - trips browse page (Open trips vs. past/closed)
 | | | | - creation-form/ - trip creation form, leaders/admins only
 | | | | - view/ - trip detail page; the most complex area of the site (see Trip Page Architecture). WaiverForm.tsx is the Selected/Waitlisted panel: confirming means signing the waiver in waiverText.ts
-| | | | - waivers/ - the per-trip waiver page leaders send the club administrator (/trips/waivers?id=&key=); sign-in required, refreshes every minute
+| | | | - waivers/ - the per-trip waiver page leaders send the club administrator (/trips/waivers?id=&key=); sign-in required
 | | | | - trips-form/ - DEAD (see Known Dead Code)
 | | | - user/ - profile page: user info, editable phone, tables of hosted/upcoming/past trips. "Change Driver Status" opens DriverStatusBox.tsx (register/unregister as a SafeDrive driver with a seat count); a driver's role line reads "Participant | Driver (N Seats)"
 | | | - api/auth/[...nextauth]/route.ts - next-auth config: Google provider, token refresh, @brown.edu/@risd.edu allowlist
@@ -203,7 +203,7 @@ Conventions worth preserving if you extend it:
 - **Use `clickAndSettle` for anything that mutates.** Handlers here end in `window.location.reload()`, and navigating during that reload aborts it (`net::ERR_ABORTED`).
 - `Pre-Trip -> Post-Trip` has no UI trigger and no route — only the 5am cron does it — so the test shells out to `boc-server/test-helpers/run-trip.mjs`. That is the single place it reaches around the interface, and `runTrip`'s own guards still apply.
 
-To exercise leader/participant branches locally, seed with `node default_insts.mjs` in ../boc-server (users 1-12, trips 1-9 spanning Staging/Open/Pre-Trip/Post-Trip) and switch identity as described below.
+To exercise leader/participant branches locally, seed with `node default_insts.mjs` in ../boc-server (trips 1-14 spanning Staging/Open/Pre-Trip/Post-Trip, including a drivers-wanted trip; seed dates are fixed, so `/trips` may not list them all - reach any by `/trips/view?id=<n>`) and switch identity as described below.
 
 ### Test Logins
 Automated tests and manual multi-user testing both need to act as several different people in one session, which real Google auth can't do. Setting `NEXT_PUBLIC_E2E=1` registers an extra next-auth Credentials provider (id `e2e`) that signs in as any @brown.edu / @risd.edu address without contacting Google:
